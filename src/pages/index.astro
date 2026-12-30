@@ -1,0 +1,207 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource-variable/instrument-sans';
+import portrait from '../assets/satyaki-maitra.jpg';
+import vamaiDemo from '../assets/vamai-demo.jpg';
+import '../styles/site.css';
+
+const name = 'Satyaki Maitra';
+const title = `${name} | Research`;
+const introduction = 'I study how autonomous systems make decisions with incomplete information, from forecasting moving obstacles to mapping and navigating unfamiliar spaces.';
+
+const projects = await getCollection('research');
+projects.sort((first, second) => second.data.year - first.data.year || first.id.localeCompare(second.id));
+const research = await Promise.all(projects.map(async (entry) => ({
+  ...entry.data,
+  id: entry.id,
+  Content: (await render(entry)).Content,
+})));
+const featured = research.filter((entry) => entry.stage === 'current');
+const earlier = research.filter((entry) => entry.stage === 'earlier');
+const researchLinks = featured.flatMap((entry) => entry.links.slice(1));
+
+const interests = [
+  {
+    title: 'Active inference',
+    description: 'How can an agent choose actions that move it toward a goal and help it learn what it still needs to know?',
+  },
+  {
+    title: 'World models and spatial memory',
+    description: 'How do agents turn sequences of noisy observations into a model they can remember, update, and use to plan?',
+  },
+  {
+    title: 'Autonomous navigation',
+    description: 'How can a robot use what it has learned to plan a route through an unfamiliar environment?',
+  },
+];
+
+const favicon = await getImage({ src: vamaiDemo, width: 48, height: 48, format: 'png', fit: 'cover' });
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const shareImage = canonical && await getImage({
+  src: vamaiDemo,
+  width: 1200,
+  height: 675,
+  format: 'jpeg',
+  fit: 'cover',
+});
+---
+
+<!doctype html>
+<html lang="en" id="top">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={introduction} />
+    <meta name="theme-color" content="#163a2c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={introduction} />
+    {canonical && shareImage && (
+      <>
+        <link rel="canonical" href={canonical.href} />
+        <meta property="og:url" content={canonical.href} />
+        <meta property="og:image" content={new URL(shareImage.src, canonical).href} />
+        <meta property="og:image:alt" content="AirSim, MockSim, and hardware footage from the VAMAI drone navigation demo" />
+      </>
+    )}
+    <link rel="icon" href={favicon.src} type="image/png" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <nav class="page" aria-label="Main navigation">
+        <a href="#research">Research</a>
+        {researchLinks.length > 0 && <a href="#research-links">Research links</a>}
+        <a href="#interests">Interests</a>
+      </nav>
+
+      <div class="page intro">
+        <div class="intro-copy">
+          <h1>{name}</h1>
+          <p>{introduction}</p>
+        </div>
+        <div class="portrait">
+          <Image
+            src={portrait}
+            alt="Portrait of Satyaki Maitra"
+            widths={[240, 452]}
+            sizes="(max-width: 42rem) 150px, 230px"
+            format="webp"
+            priority
+          />
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="page section" id="research" aria-labelledby="research-heading">
+        <h2 id="research-heading">Selected research</h2>
+        <div class="featured-grid">
+          {featured.map(({ id, title, period, venue, status, collaborators, figure, links, Content }) => (
+            <article class="featured-project" id={id} aria-labelledby={`${id}-heading`}>
+              <header class="project-heading">
+                <p class="project-meta">
+                  {venue && <span>{venue}</span>}
+                  <span>{period}</span>
+                  {status && <span>{status}</span>}
+                </p>
+                <h3 id={`${id}-heading`}>{title}</h3>
+                <p class="project-credit">{collaborators}</p>
+              </header>
+              {figure && (
+                <figure class="project-figure">
+                  <div class:list={['figure-panels', { 'figure-panels-paired': figure.inset }]}>
+                    {figure.inset && (
+                      <a class="figure-photo" href={figure.inset.image.src} aria-label={figure.inset.alt + ' Open full-size photo'}>
+                        <Image
+                          src={figure.inset.image}
+                          alt={figure.inset.alt}
+                          widths={[240, 480]}
+                          sizes="(max-width: 42rem) 28vw, 170px"
+                          format="webp"
+                        />
+                      </a>
+                    )}
+                    <a class="figure-diagram" href={figure.image.src} aria-label={figure.alt + ' Open full-size figure'}>
+                      <Image
+                        src={figure.image}
+                        alt={figure.alt}
+                        widths={[480, 800, 1120]}
+                        sizes="(max-width: 42rem) 90vw, (max-width: 82rem) 44vw, 560px"
+                        format="webp"
+                      />
+                    </a>
+                  </div>
+                  <figcaption>{figure.caption}</figcaption>
+                </figure>
+              )}
+              <div class="project-body">
+                <Content />
+                {links[0] && <a class="project-link" href={links[0].url}>{links[0].label}</a>}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {researchLinks.length > 0 && (
+        <section class="resources" id="research-links" aria-labelledby="resources-heading">
+          <div class="page section section-columns">
+            <h2 id="resources-heading">Research links</h2>
+            <ul class="resource-list">
+              {researchLinks.map(({ label, url, source }) => (
+                <li><a href={url}>{label}</a>{source && <span>{source}</span>}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section class="page section section-columns" id="interests" aria-labelledby="interests-heading">
+        <h2 id="interests-heading">Research interests</h2>
+        <ul class="interest-list">
+          {interests.map(({ title, description }) => (
+            <li>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {earlier.length > 0 && (
+        <section class="page archive" id="earlier" aria-label="Earlier work">
+          <details>
+            <summary>Earlier work {earlier.length === 1 && <span>{earlier[0].period}</span>}</summary>
+            {earlier.map(({ id, title, collaborators, figure, links, Content }) => (
+              <article class="archive-project" id={id} aria-labelledby={`${id}-heading`}>
+                <div>
+                  <h3 id={`${id}-heading`}>{title}</h3>
+                  <p class="project-credit">{collaborators}</p>
+                  <Content />
+                  <ul class="archive-links">
+                    {links.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}
+                  </ul>
+                </div>
+                {figure && (
+                  <figure class="archive-figure">
+                    <Image src={figure.image} alt={figure.alt} format="webp" width={500} />
+                    <figcaption>{figure.caption}</figcaption>
+                  </figure>
+                )}
+              </article>
+            ))}
+          </details>
+        </section>
+      )}
+    </main>
+
+    <footer class="page site-footer">
+      <span>{name}</span>
+      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </footer>
+  </body>
+</html>
